@@ -10,6 +10,7 @@ dependencies = [
 
 [project.scripts]
 tensors = "tensors.torch_basis:main"
+linear-regression = "tensors.linear_regression:main"
 
 [build-system]
 requires = ["hatchling"]
