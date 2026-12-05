@@ -5,6 +5,11 @@ from dataclasses import dataclass
 from typing import Tuple
 
 
+# Set device to MPS
+device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+print(f"Device: {device}\n")
+torch.set_default_device(device)
+
 # Config
 class Config:
     lr: float = 0.1
@@ -23,7 +28,7 @@ def make_data(
     n_per_class: int, noise_std: float, seed: int
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Two Gaussian blobs in 2-D: class 0 at (-2,-2), class 1 at (2,2)."""
-    g = torch.Generator().manual_seed(seed)
+    g = torch.Generator(device=device).manual_seed(seed)
     x0 = noise_std * torch.randn(n_per_class, 2, generator=g) + torch.tensor([-2.0, -2.0])
     x1 = noise_std * torch.randn(n_per_class, 2, generator=g) + torch.tensor([2.0, 2.0])
     x = torch.cat([x0, x1], dim=0)
@@ -103,9 +108,6 @@ def train(
 
 # Main
 def main() -> None:
-    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
-    print(f"Device: {device}\n")
-
     x, y = make_data(CFG.n_per_class, CFG.noise_std, CFG.seed)
     x = x.to(device)
     y = y.to(device)

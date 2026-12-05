@@ -2,6 +2,11 @@ from __future__ import annotations
 
 import torch
 
+# Set device to MPS
+device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+print(f"Device: {device}\n")
+torch.set_default_device(device)
+
 # ── Config ──────────────────────────────────────────────────────────────
 
 LR = 0.01
