@@ -99,3 +99,56 @@ epoch 200  loss 0.2480  w 3.0000  b 2.0000
 `nn.Linear` is `x @ W.T` + b under the hood. `torch.optim.SGD` is `param -= lr * param.grad`. This script does both by hand to expose the 5-line training loop that every PyTorch model is built on: 
 `forward → loss → backward → update → zero_grad`
 
+## Logistic Regression
+Raw PyTorch logistic regression — no `nn.Module`, no `torch.optim`.
+
+## Run
+```bash
+uv run logistic-regression
+```
+### What it does
+|Section|Covers|
+|---|---|
+|Data| 1000 points (500 per class), 2-D Gaussian blobs as (-2,-2) and (+2,+2)|
+|Model|`p = sigmoid(x @ w + b)` - raw tensors, `requires_grad=True`|
+|Loss|BCE(manual, clamped)|
+|Optimizer|Manual gradient descent inside `torch.no_grad()`|
+|Loop|300 epochs, full-batch, logs every 30|
+
+### Results
+Ran on `torch.device('mps')`
+Final accuracy: 99.6% (996/1000 correct)
+```
+uv run logistic-regression
+Device: mps
+
+Data: 1000 points, 2 features, 2 classes
+
+  epoch  30  loss 0.0813  acc 0.996  w [+0.970, +0.579]  b -0.127
+  epoch  60  loss 0.0508  acc 0.996  w [+1.159, +0.801]  b -0.104
+  epoch  90  loss 0.0394  acc 0.996  w [+1.277, +0.939]  b -0.090
+  epoch 120  loss 0.0333  acc 0.996  w [+1.365, +1.041]  b -0.079
+  epoch 150  loss 0.0294  acc 0.996  w [+1.435, +1.122]  b -0.070
+  epoch 180  loss 0.0266  acc 0.996  w [+1.495, +1.189]  b -0.063
+  epoch 210  loss 0.0246  acc 0.996  w [+1.546, +1.248]  b -0.057
+  epoch 240  loss 0.0230  acc 0.996  w [+1.592, +1.299]  b -0.052
+  epoch 270  loss 0.0217  acc 0.996  w [+1.633, +1.345]  b -0.048
+  epoch 300  loss 0.0206  acc 0.996  w [+1.670, +1.386]  b -0.044
+
+Final: w=[+1.6701, +1.3865], b=-0.0435
+Decision boundary: 1.670·x₁ + 1.386·x₂ + -0.044 = 0
+```
+The boundary is approximately `x1 + x2 ≈ 0` — the line that separates the two blobs symmetrically.
+
+Loss Curve:
+> uv run python -m tensors.plot_loss
+
+![](./loss_curve.png)
+Loss decays monotonically; accuracy plateaus at 99.6% by epoch 30 (the 4 misclassified points are in the overlap region between the two Gaussians).
+
+### Key concepts exercised
+- Sigmoid — numerically stable (branch on sign of `z`)
+- BCE loss — manual, with clamp to avoid `log(0)`
+- Gradient simplification — `∂L/∂z = p − y` (sigmoid derivative cancels the log)
+- `torch.no_grad()` — wraps the in-place parameter update
+- `.grad.zero_()` — resets accumulated gradients each step

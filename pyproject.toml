@@ -6,11 +6,13 @@ requires-python = ">=3.10"
 dependencies = [
     "torch",
     "numpy",
+    "matplotlib>=3.10.9",
 ]
 
 [project.scripts]
 tensors = "tensors.torch_basis:main"
 linear-regression = "tensors.linear_regression:main"
+logistic-regression = "tensors.logistic_regression:main"
 
 [build-system]
 requires = ["hatchling"]
