@@ -152,3 +152,28 @@ Loss decays monotonically; accuracy plateaus at 99.6% by epoch 30 (the 4 misclas
 - Gradient simplification — `∂L/∂z = p − y` (sigmoid derivative cancels the log)
 - `torch.no_grad()` — wraps the in-place parameter update
 - `.grad.zero_()` — resets accumulated gradients each step
+
+## Fashion-MNIST MLP
+
+Single hidden layer MLP on [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) (10 clothing categories, 28×28 grayscale images).
+
+### Architecture
+784 (flattened image) → 128 (ReLU) → 10 (logits)
+No softmax — `CrossEntropyLoss` handles it internally.
+
+## Run
+```bash
+uv run python -m tensors.fashion_mnist_mlp
+```
+
+### Output (3 epochs, Adam @ 1e-3, batch 64):
+```bash
+uv run python -m tensors.fashion_mnist_mlp
+100.0%
+100.0%
+100.0%
+100.0%
+epoch 1  train_loss 0.4654  train_acc 0.8305
+epoch 2  train_loss 0.3477  train_acc 0.8738
+epoch 3  train_loss 0.3143  train_acc 0.8837
+```
