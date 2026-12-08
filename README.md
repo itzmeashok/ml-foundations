@@ -55,8 +55,8 @@ Benchmark
 |Shapes|`shape`, `ndim`, `numel`, `view`, `permute`|
 |Dtypes|float32, float16, bfloat16, int64 sizes|
 |Broadcasting|(4,1) + (1,5) -> (4,5)|
-|Indexing & sticking| element access, slices, broken masks|
-|Benckmark|4096*4096 matmul: NumPy (CPU) vs Torch (MPS)
+|Indexing & slicing| element access, slices, broken masks|
+|Benchmark|4096*4096 matmul: NumPy (CPU) vs Torch (MPS)
 
 ### Benchmark
 On a Mac Air (M-series), MPS is ~2.3× faster than NumPy for a 4096×4096 matmul because the GPU's parallel compute cores handle the ~137 billion multiply-adds concurrently, while NumPy is limited to the CPU's cores.

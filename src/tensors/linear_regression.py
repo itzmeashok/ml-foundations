@@ -5,7 +5,6 @@ import torch
 # Set device to MPS
 device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 print(f"Device: {device}\n")
-torch.set_default_device(device)
 
 # ── Config ──────────────────────────────────────────────────────────────
 
@@ -19,14 +18,14 @@ SEED = 42
 
 def make_data(n: int, noise_std: float, seed: int) -> tuple[torch.Tensor, torch.Tensor]:
     torch.manual_seed(seed)
-    x = torch.randn(n, 1)
-    y = 3.0 * x + 2.0 + noise_std * torch.randn(n, 1)
+    x = torch.randn(n, 1, device=device)
+    y = 3.0 * x + 2.0 + noise_std * torch.randn(n, 1, device=device)
     return x, y
 
 def train(x: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     # Parameters — raw tensors, no nn.Parameter, no nn.Linear
-    w = torch.randn(1, 1, requires_grad=True)
-    b = torch.randn(1, requires_grad=True)
+    w = torch.randn(1, 1, device=device, requires_grad=True)
+    b = torch.randn(1, device=device, requires_grad=True)
 
     for epoch in range(1, EPOCHS + 1):
         # Forward

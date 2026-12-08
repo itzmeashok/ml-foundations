@@ -8,7 +8,6 @@ from typing import Tuple
 # Set device to MPS
 device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 print(f"Device: {device}\n")
-torch.set_default_device(device)
 
 # Config
 class Config:
@@ -29,15 +28,15 @@ def make_data(
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Two Gaussian blobs in 2-D: class 0 at (-2,-2), class 1 at (2,2)."""
     g = torch.Generator(device=device).manual_seed(seed)
-    x0 = noise_std * torch.randn(n_per_class, 2, generator=g) + torch.tensor([-2.0, -2.0])
-    x1 = noise_std * torch.randn(n_per_class, 2, generator=g) + torch.tensor([2.0, 2.0])
+    x0 = noise_std * torch.randn(n_per_class, 2, device=device, generator=g) + torch.tensor([-2.0, -2.0], device=device)
+    x1 = noise_std * torch.randn(n_per_class, 2, device=device, generator=g) + torch.tensor([2.0, 2.0], device=device)
     x = torch.cat([x0, x1], dim=0)
     y = torch.cat([
-        torch.zeros(n_per_class, 1),
-        torch.ones(n_per_class, 1),
+        torch.zeros(n_per_class, 1, device=device),
+        torch.ones(n_per_class, 1, device=device),
     ])
     # Shuffle
-    perm = torch.randperm(2 * n_per_class, generator=g)
+    perm = torch.randperm(2 * n_per_class, generator=g, device=device)
     return x[perm], y[perm]
 
 
