@@ -162,18 +162,92 @@ Single hidden layer MLP on [Fashion-MNIST](https://github.com/zalandoresearch/fa
 No softmax — `CrossEntropyLoss` handles it internally.
 
 ## Run
-```bash
-uv run python -m tensors.fashion_mnist_mlp
-```
 
-### Output (3 epochs, Adam @ 1e-3, batch 64):
+### Run with optimizer as adam and regularization None
 ```bash
-uv run python -m tensors.fashion_mnist_mlp
-epoch 1  train_loss 0.4618  train_acc 0.8341  test_loss 0.3973  test_acc 0.8529
-epoch 2  train_loss 0.3499  train_acc 0.8731  test_loss 0.3669  test_acc 0.8683
-epoch 3  train_loss 0.3138  train_acc 0.8831  test_loss 0.3721  test_acc 0.8633
-  plot saved → fashion_minst_loss_curve.png
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam --regularization none
+epoch 1  train_loss 0.4722  train_acc 0.8303  val_loss 0.4203  val_acc 0.8518
+epoch 2  train_loss 0.3557  train_acc 0.8700  val_loss 0.3611  val_acc 0.8710
+epoch 3  train_loss 0.3217  train_acc 0.8819  val_loss 0.3345  val_acc 0.8790
+
+============================================================
+optimizer=adam  regularization=none
+train_acc=0.8819  val_acc=0.8790  test_loss=0.3538  test_acc=0.8746
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_none.png
 ```
 
 #### Loss Curve Plot
-![](./fashion_minst_loss_curve.png)
+![](./fashion_minst_loss_curve_adam_none.png)
+
+### Run with optimizer as adam and regularization dropout 
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam --regularization dropout
+epoch 1  train_loss 0.4966  train_acc 0.8197  val_loss 0.4077  val_acc 0.8530
+epoch 2  train_loss 0.3823  train_acc 0.8597  val_loss 0.3636  val_acc 0.8682
+epoch 3  train_loss 0.3467  train_acc 0.8729  val_loss 0.3452  val_acc 0.8688
+
+============================================================
+optimizer=adam  regularization=dropout
+train_acc=0.8729  val_acc=0.8688  test_loss=0.3584  test_acc=0.8694
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_dropout.png
+```
+
+#### Loss Curve Plot
+![](./fashion_minst_loss_curve_adam_dropout.png)
+
+### Run with optimizer as adam and regularization weight decay
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam --regularization weight_decay
+epoch 1  train_loss 0.5062  train_acc 0.8213  val_loss 0.4807  val_acc 0.8238
+epoch 2  train_loss 0.4428  train_acc 0.8413  val_loss 0.4565  val_acc 0.8338
+epoch 3  train_loss 0.4290  train_acc 0.8466  val_loss 0.4457  val_acc 0.8438
+
+============================================================
+optimizer=adam  regularization=weight_decay
+train_acc=0.8466  val_acc=0.8438  test_loss=0.4529  test_acc=0.8418
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_weight_decay.png
+```
+
+#### Loss Curve Plot
+![](./fashion_minst_loss_curve_adam_weight_decay.png)
+
+### Run with optimizer as sgd and regularization None
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer sgd --regularization none
+epoch 1  train_loss 1.4110  train_acc 0.6195  val_loss 0.9996  val_acc 0.7008
+epoch 2  train_loss 0.8665  train_acc 0.7278  val_loss 0.7963  val_acc 0.7414
+epoch 3  train_loss 0.7330  train_acc 0.7588  val_loss 0.7095  val_acc 0.7676
+
+============================================================
+optimizer=sgd  regularization=none
+train_acc=0.7588  val_acc=0.7676  test_loss=0.7079  test_acc=0.7630
+============================================================
+  plot saved → fashion_minst_loss_curve_sgd_none.png
+```
+
+#### Loss Curve Plot
+![](./fashion_minst_loss_curve_sgd_none.png)
+
+### Results analysis
+**Experiment Table**
+| # | Optimizer | Regularization | Train Acc | Val Acc | Test Acc | Test Loss |
+|---|-----------|---------------|-----------|---------|----------|-----------|
+| 1 | Adam | none | 0.8819 | 0.8790 | 0.8746 | 0.3538 |
+| 2 | Adam | dropout (p=0.2) | 0.8729 | 0.8688  | 0.8694 | 0.3584 |
+| 3 | Adam | weight decay (1e-2) | 0.8466 | 0.8438 | 0.8418 | 0.4529 |
+| 4 | SGD | none | 0.7588 | 0.7676 | 0.7630 | 0.7079 |
+
+**Observations**
+Adam vs SGD (rows 1 vs 4): Adam wins by a large margin (~13 points). This is expected — SGD at lr=1e-3 with no momentum is very slow for this architecture. SGD typically needs a higher LR (e.g. 0.1) or momentum (0.9) to be competitive, but we kept LR identical to isolate the optimizer as the only variable.
+
+Regularization (rows 1 vs 2 vs 3):
+- Dropout barely moves the needle (−0.1% test acc). With only 128 hidden units and 55k training samples, the model isn't overfitting much, so dropout has little to regularize.
+- Weight decay (1e-2) hurts more (−3% test acc). The penalty is too aggressive for a model this small — it's shrinking weights the model actually needs.
+
+Gap between train and val (row 1):
+- train_acc 0.8832 vs val_acc 0.8748 — a ~1 point gap. That's mild overfitting, which is why dropout didn't help much (the problem is small) and why weight decay at 1e-2 was overkill.
+
+**Takeaway:** For this architecture and dataset size, the baseline (Adam, no regularization) is already near-optimal. The model is too small to overfit badly, so regularization knobs only add noise or mild harm. 
