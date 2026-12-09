@@ -169,11 +169,11 @@ uv run python -m tensors.fashion_mnist_mlp
 ### Output (3 epochs, Adam @ 1e-3, batch 64):
 ```bash
 uv run python -m tensors.fashion_mnist_mlp
-100.0%
-100.0%
-100.0%
-100.0%
-epoch 1  train_loss 0.4654  train_acc 0.8305
-epoch 2  train_loss 0.3477  train_acc 0.8738
-epoch 3  train_loss 0.3143  train_acc 0.8837
+epoch 1  train_loss 0.4618  train_acc 0.8341  test_loss 0.3973  test_acc 0.8529
+epoch 2  train_loss 0.3499  train_acc 0.8731  test_loss 0.3669  test_acc 0.8683
+epoch 3  train_loss 0.3138  train_acc 0.8831  test_loss 0.3721  test_acc 0.8633
+  plot saved → fashion_minst_loss_curve.png
 ```
+
+#### Loss Curve Plot
+![](./fashion_minst_loss_curve.png)
