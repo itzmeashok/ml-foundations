@@ -251,3 +251,87 @@ Gap between train and val (row 1):
 - train_acc 0.8832 vs val_acc 0.8748 — a ~1 point gap. That's mild overfitting, which is why dropout didn't help much (the problem is small) and why weight decay at 1e-2 was overkill.
 
 **Takeaway:** For this architecture and dataset size, the baseline (Adam, no regularization) is already near-optimal. The model is too small to overfit badly, so regularization knobs only add noise or mild harm. 
+
+### Identifying best state and stopping epochs early if there is no improvement in val_loss
+**With 5 epochs**
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 5
+epoch 1  train_loss 0.4680  train_acc 0.8314  val_loss 0.4117  val_acc 0.8548
+epoch 2  train_loss 0.3546  train_acc 0.8698  val_loss 0.3642  val_acc 0.8714
+epoch 3  train_loss 0.3153  train_acc 0.8829  val_loss 0.3562  val_acc 0.8710
+epoch 4  train_loss 0.2941  train_acc 0.8908  val_loss 0.3366  val_acc 0.8762
+epoch 5  train_loss 0.2766  train_acc 0.8965  val_loss 0.3463  val_acc 0.8708
+
+============================================================
+optimizer=adam  regularization=none
+best_epoch=4  best_val_loss=0.3366
+train_acc=0.8965  val_acc=0.8708  test_loss=0.3557  test_acc=0.8713
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_none_5.png
+```
+
+**With 10 epochs**
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 10
+epoch 1  train_loss 0.4699  train_acc 0.8310  val_loss 0.3873  val_acc 0.8580
+epoch 2  train_loss 0.3522  train_acc 0.8699  val_loss 0.3504  val_acc 0.8706
+epoch 3  train_loss 0.3129  train_acc 0.8846  val_loss 0.3358  val_acc 0.8760
+epoch 4  train_loss 0.2906  train_acc 0.8916  val_loss 0.3338  val_acc 0.8824
+epoch 5  train_loss 0.2758  train_acc 0.8972  val_loss 0.3327  val_acc 0.8778
+epoch 6  train_loss 0.2596  train_acc 0.9033  val_loss 0.3319  val_acc 0.8822
+epoch 7  train_loss 0.2487  train_acc 0.9083  val_loss 0.3322  val_acc 0.8742
+epoch 8  train_loss 0.2360  train_acc 0.9111  val_loss 0.3295  val_acc 0.8850
+epoch 9  train_loss 0.2250  train_acc 0.9140  val_loss 0.3316  val_acc 0.8836
+epoch 10  train_loss 0.2163  train_acc 0.9189  val_loss 0.3295  val_acc 0.8876
+
+============================================================
+optimizer=adam  regularization=none
+best_epoch=10  best_val_loss=0.3295
+train_acc=0.9189  val_acc=0.8876  test_loss=0.3511  test_acc=0.8828
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_none_10.png
+```
+
+**With 20 epochs**
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 20
+epoch 1  train_loss 0.4677  train_acc 0.8317  val_loss 0.4050  val_acc 0.8586
+epoch 2  train_loss 0.3544  train_acc 0.8695  val_loss 0.3681  val_acc 0.8674
+epoch 3  train_loss 0.3174  train_acc 0.8834  val_loss 0.3440  val_acc 0.8740
+epoch 4  train_loss 0.2903  train_acc 0.8925  val_loss 0.3478  val_acc 0.8686
+epoch 5  train_loss 0.2766  train_acc 0.8974  val_loss 0.3241  val_acc 0.8856
+epoch 6  train_loss 0.2580  train_acc 0.9038  val_loss 0.3390  val_acc 0.8770
+epoch 7  train_loss 0.2467  train_acc 0.9067  val_loss 0.3389  val_acc 0.8786
+epoch 8  train_loss 0.2355  train_acc 0.9126  val_loss 0.3320  val_acc 0.8840
+  ⏹ early stop at epoch 8 (no improvement for 3 epochs)
+
+============================================================
+optimizer=adam  regularization=none
+best_epoch=5  best_val_loss=0.3241
+train_acc=0.9126  val_acc=0.8840  test_loss=0.3370  test_acc=0.8777
+============================================================
+  plot saved → fashion_minst_loss_curve_adam_none_20.png
+```
+
+**Results**:
+| Epochs | Best Epoch | Stopped At | Train Acc (final) | Val Acc (best) | Test Acc | Train–Val Gap |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 5 | 4 | 5 | 0.8965 | 0.8762 | 0.8713 | 2.0% |
+| 10 | 10 | 10 | 0.9189 | 0.8876 | **0.8828** | 3.1% |
+| 20 | 5 | **8** (early stop) | 0.9126 | 0.8856 | 0.8777 | 2.7% |
+
+**Diagnosis**
+1. Early stopping worked (20-epoch run): Val loss peaked at epoch 5 (0.3241), then epochs 6–8 all failed to beat it → stopped at 8. The model was overfitting (train loss kept dropping: 0.2580 → 0.2467 → 0.2355, while val loss was flat/rising). Restoring the epoch-5 checkpoint gave test acc 0.8777.
+2. The 10-epoch run is the "lucky" one: Val loss was still decreasing at epoch 10 (0.3327 → 0.3295), so early stopping never triggered. The model hadn't peaked yet — it was still in the "learning" phase. That's why it got the best test acc (0.8828). If you'd run it for 15 or 20 epochs, it would've eventually peaked and early-stopped, probably around epoch 12–14.
+3. The 5-epoch run stopped too early: Best was epoch 4, but the model was still improving (val loss: 0.3642 → 0.3562 → 0.3366). It just ran out of budget. Test acc (0.8713) is the lowest of the three — the model was underfitting.
+4. Train–val gap grows with epochs:
+```bash
+epoch 5:  train 0.897  val 0.878  → gap 1.9%
+epoch 10: train 0.919  val 0.888  → gap 3.1%
+epoch 20: train 0.913  val 0.886  → gap 2.7%
+```
+
+The gap widening is the signature of overfitting. Early stopping catches this by freezing the model before the gap gets too large.
+
+**Conclusion**
+Early stopping correctly identified the overfitting point (epoch 5 in the 20-epoch run), but the "best" test accuracy across all three runs (88.3%) came from the 10-epoch run where the model was still improving when the budget ran out.

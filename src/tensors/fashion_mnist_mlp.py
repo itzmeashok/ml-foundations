@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -10,12 +11,12 @@ from torch.utils.data import DataLoader, random_split
 from torchvision import datasets, transforms
 
 # Config
-EPOCHS = 3
 BATCH_SIZE = 64
 VAL_FRAC = 5_000  # 5k out of 60k
 LR = 1e-3
 DROPOUT_P = 0.2
 WEIGHT_DECAY = 1e-2
+PATIENCE = 3  # stop if val_loss doesn't improve for 3 consecutive epochs
 
 
 # Model
@@ -114,6 +115,7 @@ def main() -> None:
         choices=["none", "dropout", "weight_decay"],
         default="none",
     )
+    parser.add_argument("--number_of_epochs", default=3, type=int)
     args = parser.parse_args()
 
     device = torch.device("mps")
@@ -155,7 +157,13 @@ def main() -> None:
     train_losses: list[float] = []
     val_losses: list[float] = []
 
-    for epoch in range(1, EPOCHS + 1):
+    # Early stopping + best checkpoint
+    best_val_loss = float("inf")
+    best_state: dict[str, torch.Tensor] | None = None
+    best_epoch = 0
+    patience_counter = 0
+
+    for epoch in range(1, args.number_of_epochs + 1):
         t_loss, t_acc = train_one_epoch(model, train_loader, criterion, optimizer, device)
         v_loss, v_acc = evaluate(model, val_loader, criterion, device)
 
@@ -169,18 +177,33 @@ def main() -> None:
             f"val_loss {v_loss:.4f}  val_acc {v_acc:.4f}"
         )
 
-    # Final test
+        #  Track best checkpoint
+        if v_loss < best_val_loss:
+            best_val_loss = v_loss
+            best_state = copy.deepcopy(model.state_dict())
+            best_epoch = epoch
+            patience_counter = 0
+        else:
+            patience_counter += 1
+            if patience_counter >= PATIENCE:
+                print(f"  ⏹ early stop at epoch {epoch} (no improvement for {PATIENCE} epochs)")
+                break
+
+    # Restore best checkpoint for test eval
+    if best_state is not None:
+        model.load_state_dict(best_state)
     test_loss, test_acc = evaluate(model, test_loader, criterion, device)
 
     # Summary line for README table
     reg_label = args.regularization
     print(f"\n{'='*60}")
     print(f"optimizer={args.optimizer}  regularization={reg_label}")
+    print(f"best_epoch={best_epoch}  best_val_loss={best_val_loss:.4f}")
     print(f"train_acc={t_acc:.4f}  val_acc={v_acc:.4f}  test_loss={test_loss:.4f}  test_acc={test_acc:.4f}")
     print(f"{'='*60}")
 
     title = f"Fashion-MNIST MLP with {args.optimizer} optimer & {reg_label} regularization — Loss per Epoch"
-    path = f"fashion_minst_loss_curve_{args.optimizer}_{reg_label}.png"
+    path = f"fashion_minst_loss_curve_{args.optimizer}_{reg_label}_{args.number_of_epochs}.png"
     plot_loss(epochs, train_losses, val_losses, title, path)
 
 
