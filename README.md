@@ -333,5 +333,63 @@ epoch 20: train 0.913  val 0.886  → gap 2.7%
 
 The gap widening is the signature of overfitting. Early stopping catches this by freezing the model before the gap gets too large.
 
+**Mechanics**
+- Weight Decay penalizes large weights, by adding the 𝛌.w to the gradient(from the L2 penality Σw^2). It shrinks weight towards 0
+- Adam keeps per-parameter running averages of gradients and squared gradients, so each weight gets its own adaaptive step size, that's why it moved at 1e-3 where SGD barely did.
+- Inverted dropout scales surviving activations by 1/(1-p) during training so expected activation magnitude is preserved at eval time.
+
 **Conclusion**
 Early stopping correctly identified the overfitting point (epoch 5 in the 20-epoch run), but the "best" test accuracy across all three runs (88.3%) came from the 10-epoch run where the model was still improving when the budget ran out.
+
+### Runs with different widths
+**Run with 256 hidden size with 10 epochs**
+```bash
+ uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 10 --hidden_size 256
+epoch 1  train_loss 0.4540  train_acc 0.8343  val_loss 0.3701  val_acc 0.8634
+epoch 2  train_loss 0.3452  train_acc 0.8735  val_loss 0.3972  val_acc 0.8502
+epoch 3  train_loss 0.3090  train_acc 0.8845  val_loss 0.3430  val_acc 0.8736
+epoch 4  train_loss 0.2863  train_acc 0.8931  val_loss 0.3525  val_acc 0.8626
+epoch 5  train_loss 0.2666  train_acc 0.9006  val_loss 0.3345  val_acc 0.8718
+epoch 6  train_loss 0.2507  train_acc 0.9057  val_loss 0.3345  val_acc 0.8808
+epoch 7  train_loss 0.2363  train_acc 0.9114  val_loss 0.3702  val_acc 0.8762
+epoch 8  train_loss 0.2255  train_acc 0.9147  val_loss 0.3239  val_acc 0.8836
+epoch 9  train_loss 0.2144  train_acc 0.9187  val_loss 0.3376  val_acc 0.8768
+epoch 10  train_loss 0.2042  train_acc 0.9221  val_loss 0.3435  val_acc 0.8822
+
+============================================================
+optimizer=adam  regularization=none
+best_epoch=8  best_val_loss=0.3239
+train_acc=0.9147  val_acc=0.8836  test_loss=0.3475  test_acc=0.8813
+============================================================
+```
+
+**Run with 256 hidden size with 10 epochs**
+```bash
+uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 10 --hidden_size 128
+epoch 1  train_loss 0.4668  train_acc 0.8325  val_loss 0.3822  val_acc 0.8612
+epoch 2  train_loss 0.3530  train_acc 0.8712  val_loss 0.3557  val_acc 0.8720
+epoch 3  train_loss 0.3156  train_acc 0.8834  val_loss 0.3431  val_acc 0.8786
+epoch 4  train_loss 0.2926  train_acc 0.8913  val_loss 0.3361  val_acc 0.8778
+epoch 5  train_loss 0.2759  train_acc 0.8967  val_loss 0.3661  val_acc 0.8778
+epoch 6  train_loss 0.2631  train_acc 0.9009  val_loss 0.3624  val_acc 0.8648
+epoch 7  train_loss 0.2478  train_acc 0.9076  val_loss 0.3356  val_acc 0.8864
+epoch 8  train_loss 0.2384  train_acc 0.9099  val_loss 0.3373  val_acc 0.8778
+epoch 9  train_loss 0.2259  train_acc 0.9152  val_loss 0.3332  val_acc 0.8816
+epoch 10  train_loss 0.2158  train_acc 0.9194  val_loss 0.3301  val_acc 0.8864
+
+============================================================
+optimizer=adam  regularization=none
+best_epoch=10  best_val_loss=0.3301
+train_acc=0.9194  val_acc=0.8864  test_loss=0.3511  test_acc=0.8782
+============================================================
+```
+
+**Comparison**
+| # | Optimizer | Reg | Hidden | Epochs | Best Epoch | Train Acc | Val Acc | Test Acc | Train–Val Gap |
+|---|-----------|-----|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | Adam | none | 128 | 10 | 10 | 0.9194 | 0.8864 | 0.8782 | 3.3% |
+| 2 | Adam | none | 256 | 10 | 8 | 0.9147 | 0.8836 | 0.8813 | 3.1% |
+
+**Conclusion**
+Doubling the hidden layers has no significant improvement in the gain. The 256 model's val loss starts rising after epoch 8. The 128 model is still improving at epoch 10. That rise is the overfitting signal, suggesting it overfits slightly faster without any accuracy benefit.
+

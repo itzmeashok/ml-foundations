@@ -21,16 +21,16 @@ PATIENCE = 3  # stop if val_loss doesn't improve for 3 consecutive epochs
 
 # Model
 class Net(nn.Module):
-    def __init__(self, dropout_p: float = 0.0) -> None:
+    def __init__(self, dropout_p: float = 0.0, hidden_size: int = 128) -> None:
         super().__init__()
         layers: list[nn.Module] = [
             nn.Flatten(),
-            nn.Linear(784, 128),
+            nn.Linear(784, hidden_size),
             nn.ReLU(),
         ]
         if dropout_p > 0:
             layers.append(nn.Dropout(dropout_p))
-        layers.append(nn.Linear(128, 10))
+        layers.append(nn.Linear(hidden_size, 10))
         self.net = nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -116,6 +116,8 @@ def main() -> None:
         default="none",
     )
     parser.add_argument("--number_of_epochs", default=3, type=int)
+    parser.add_argument("--hidden_size", type=int, default=128)
+    parser.add_argument("--plot_loss", type=bool, default=False)
     args = parser.parse_args()
 
     device = torch.device("mps")
@@ -142,7 +144,7 @@ def main() -> None:
 
     # Model
     dropout_p = DROPOUT_P if args.regularization == "dropout" else 0.0
-    model = Net(dropout_p=dropout_p).to(device)
+    model = Net(dropout_p=dropout_p, hidden_size=args.hidden_size).to(device)
     criterion = nn.CrossEntropyLoss()
 
     # Optimizer
@@ -182,6 +184,8 @@ def main() -> None:
             best_val_loss = v_loss
             best_state = copy.deepcopy(model.state_dict())
             best_epoch = epoch
+            best_train_acc = t_acc
+            best_val_acc = v_acc
             patience_counter = 0
         else:
             patience_counter += 1
@@ -199,12 +203,14 @@ def main() -> None:
     print(f"\n{'='*60}")
     print(f"optimizer={args.optimizer}  regularization={reg_label}")
     print(f"best_epoch={best_epoch}  best_val_loss={best_val_loss:.4f}")
-    print(f"train_acc={t_acc:.4f}  val_acc={v_acc:.4f}  test_loss={test_loss:.4f}  test_acc={test_acc:.4f}")
+    print(f"train_acc={best_train_acc:.4f}  val_acc={best_val_acc:.4f}  "
+      f"test_loss={test_loss:.4f}  test_acc={test_acc:.4f}")
     print(f"{'='*60}")
 
     title = f"Fashion-MNIST MLP with {args.optimizer} optimer & {reg_label} regularization — Loss per Epoch"
     path = f"fashion_minst_loss_curve_{args.optimizer}_{reg_label}_{args.number_of_epochs}.png"
-    plot_loss(epochs, train_losses, val_losses, title, path)
+    if args.plot_loss:
+        plot_loss(epochs, train_losses, val_losses, title, path)
 
 
 if __name__ == "__main__":
