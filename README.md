@@ -363,7 +363,7 @@ train_acc=0.9147  val_acc=0.8836  test_loss=0.3475  test_acc=0.8813
 ============================================================
 ```
 
-**Run with 256 hidden size with 10 epochs**
+**Run with 128 hidden size with 10 epochs**
 ```bash
 uv run python -m tensors.fashion_mnist_mlp --optimizer adam  --number_of_epochs 10 --hidden_size 128
 epoch 1  train_loss 0.4668  train_acc 0.8325  val_loss 0.3822  val_acc 0.8612
@@ -392,4 +392,11 @@ train_acc=0.9194  val_acc=0.8864  test_loss=0.3511  test_acc=0.8782
 
 **Conclusion**
 Doubling the hidden layers has no significant improvement in the gain. The 256 model's val loss starts rising after epoch 8. The 128 model is still improving at epoch 10. That rise is the overfitting signal, suggesting it overfits slightly faster without any accuracy benefit.
+
+**Closing**
+Best config: Adam, no regularization, 128 hidden, 10 epochs → 88.3% test accuracy 
+
+What I'd try next with another day:
+- A 2-layer MLP (784 → 256 → ReLU → 256 → ReLU → 10) — adds one more nonlinearity without changing the input representation. 
+- Learning rate change
 
